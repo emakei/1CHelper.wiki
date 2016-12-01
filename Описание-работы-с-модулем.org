@@ -1,0 +1,68 @@
+*Модуль автоматизации обслуживания 1С*
+
+В модуле собраны функции для работы с кластером серверов 1С, обработки выгруженной в файлы конфигурации, работы с HaspMonitor. Перечень рабочих экспортируемых функций на момент публикации:
+
+*Remove-NotUsedObjects* - производит удаление неиспользуемых объектов конфигурации и выводит информацию о найденных упонинаниях объектов в модулях, используя выгруженные файлы конфигурации. Далее конфигурацию можно загрузить из файлов
+*Find-1CEstart* - поиск стартера 1С по данным реестра
+*Get-ClusterData*  - собирает информацию с кластеров 1С, используя COMConnector (информация соответствует данным консоли кластера)
+*Remove-Session* - удаляет сессию с кластера серверов и сеанс ИБ (если указан параметр CloseIbConnection)
+*Get-NetHaspIniStrings* - находит значения параметров в файле nethasp.ini
+*Invoke-NetHasp* - возвращает метрику Sentinel/Aladdin HASP Network Monitor с возможностью преобразования к LLD-JSON для Zabbix
+*Invoke-UsbHasp* - возвращает данные устройств USB (HASP), количество объектов, создаёт LLD-JSON для Zabbix
+*Invoke-SqlQuery* - выполняет произвольный запрос к серверу SQL без использования sqlcmd, так же включены два часто используемых запроса для анализа блокировок сервера
+
+*Пример 1:*
+#+BEGIN_EXAMPLE
+PS C:\> $modules = Remove-NotUsedObjects E:\TEMP\ExportingConfiguration
+PS C:\> $gr = $modules | group File, Object | select -First 1
+PS C:\> ise ($gr.Group.File | select -First 1) # открываем модуль в новой вкладке ISE
+# альтернатива 'start notepad $gr.Group.File[0]'
+PS C:\> $gr.Group | select Object, Type, Line, Position -Unique | sort Line, Position | fl # Смотрим что корректировать
+PS C:\>  $modules = $modules | ? File -NE ($gr.Group.File | select -First 1) # удаление обработанного файла из списка объектов
+# альтернатива '$modules = $modules | ? File -NE $psise.CurrentFile.FullPath'
+# и все сначала с команды '$gr = $modules | group File, Object | select -First 1'
+#+END_EXAMPLE
+*Пример 2 (найти установленный стартер):*
+#+BEGIN_EXAMPLE
+PS C:\> Find-1CEstart
+C:\Program Files (x86)\1cv8\common\1cestart.exe
+
+PS C:\>
+#+END_EXAMPLE
+*Пример 3 (собрать данные кластеров 1С с использованием указанных в nethasp.ini файле данных):*
+#+BEGIN_EXAMPLE
+$netHaspParams = Get-NetHaspIniStrings
+$hostsToQuery += $netHaspParams.NH_SERVER_ADDR
+$hostsToQuery += $netHaspParams.NH_SERVER_NAME
+$stat = $hostsToQuery | % { Get-1CclusterData $_ -Verbose }
+#+END_EXAMPLE
+*Пример 4 (удалить сессию пользователя):*
+#+BEGIN_EXAMPLE
+$password = Read-Host -AsSecureString
+$data = Get-1CclusterData 1c-cluster.contoso.com -NoClusterAdmins -NoClusterManagers -NoWorkingServers -NoWorkingProcesses -NoClusterServices -ShowConnections None -ShowSessions Cluster -ShowLocks None -NoInfobases -NoAssignmentRules -User Example -Password $password
+Remove-1Csession -HostName $data.Clusters.HostName -MainPort $data.Clusters.MainPort -User Admin -Password $password -SessionID 3076 -InfoBaseName TestDB -Verbose -NotCloseConnection
+#+END_EXAMPLE
+*Пример 5 (получение структуры значений параметров nethasp.ini):*
+#+BEGIN_EXAMPLE
+PS C:\> Get-NetHaspIniStrings
+Name                           Value
+----                           -----
+NH_SERVER_ADDR                 {192.168.0.103, 192.168.0.105, 192.168.0.104, 10.10.254.232...}
+#+END_EXAMPLE
+Пример 6 (работа с SQL):
+#+BEGIN_EXAMPLE
+$password = Read-Host -AsSecureString
+Invoke-SqlQuery -Server test.contoso.com -Database test -user admin -password $password -Data Custom -Text 'select @@version' # проверка версии сервера
+Invoke-SqlQuery -Server test.contoso.com -Database test -user admin -password $password -Data DatabaseLocks -Verbose # получить данные блокировок базы
+Invoke-SqlQuery -Server test.contoso.com -user admin -password $password -Data CurrentExequtingQueries-Verbose # получить текущие исполняющиеся запросы
+#+END_EXAMPLE
+Пример 7 (получения данных NetHASP):
+#+BEGIN_EXAMPLE
+Invoke-NetHasp -Action "Discovery" -ObjectType "Server" # получить данные использования лицензий NetHASP
+Invoke-NetHasp -Action "Get" -ObjectType "Slot" -Key "CURR" -ServerId "stuffserver.contoso.com" -SlotId "16" -ErrorCode "-127" # получить количество используемых лицензий на слоте 16 сервера. В случае ошибки вернуть код ошибки 127
+#+END_EXAMPLE
+Пример 8 (получения данные физических устройств):
+#+BEGIN_EXAMPLE
+Invoke-UsbHasp -Action "Discovery" -ObjectType "USBController" # получить данные логических устройств HASP
+Invoke-UsbHasp -Action "Count" -ObjectType "LogicalDevice" # получить количество HASP-ключей
+#+END_EXAMPLE
