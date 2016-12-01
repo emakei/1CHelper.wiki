@@ -61,7 +61,7 @@ Name                           Value
 NH_SERVER_ADDR                 {192.168.0.103, 192.168.0.105, 192.168.0.104, 10.10.254.232...}
 #+END_EXAMPLE
 
-Пример 6 (работа с SQL):
+*Пример 6 (работа с SQL):*
 #+BEGIN_EXAMPLE
 $password = Read-Host -AsSecureString
 Invoke-SqlQuery -Server test.contoso.com -Database test -user admin -password $password -Data Custom -Text 'select @@version' # проверка версии сервера
@@ -69,13 +69,13 @@ Invoke-SqlQuery -Server test.contoso.com -Database test -user admin -password $p
 Invoke-SqlQuery -Server test.contoso.com -user admin -password $password -Data CurrentExequtingQueries-Verbose # получить текущие исполняющиеся запросы
 #+END_EXAMPLE
 
-Пример 7 (получения данных NetHASP):
+*Пример 7 (получения данных NetHASP):*
 #+BEGIN_EXAMPLE
 Invoke-NetHasp -Action "Discovery" -ObjectType "Server" # получить данные использования лицензий NetHASP
 Invoke-NetHasp -Action "Get" -ObjectType "Slot" -Key "CURR" -ServerId "stuffserver.contoso.com" -SlotId "16" -ErrorCode "-127" # получить количество используемых лицензий на слоте 16 сервера. В случае ошибки вернуть код ошибки 127
 #+END_EXAMPLE
 
-Пример 8 (получения данные физических устройств):
+*Пример 8 (получения данные физических устройств):*
 #+BEGIN_EXAMPLE
 Invoke-UsbHasp -Action "Discovery" -ObjectType "USBController" # получить данные логических устройств HASP
 Invoke-UsbHasp -Action "Count" -ObjectType "LogicalDevice" # получить количество HASP-ключей
