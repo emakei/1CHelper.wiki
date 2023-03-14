@@ -104,7 +104,7 @@
 Во всех командлетах тип параметра $password изменён на [Security.SecureString] и теперь в параметр следует передавать значение, полученное т.о., например
 ```pwsh
     PS C:\> $password = Read-Host -AsSecureString
-zzz
+```
 ** Обновлено (07.08.2017):
 
 Добавил новый командлеты (=Get-TechJournalData=, =Get-TechJournalLOGtable=, =Get-APDEXinfo=) и примеры №№9-12 работы с ними
